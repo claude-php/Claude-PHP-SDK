@@ -48,7 +48,7 @@ class MessagesApiTest extends TestCase
         // Verify headers
         $this->assertHttpHeadersPresent([
             'Content-Type' => 'application/json',
-            'User-Agent' => 'ClaudePhp/0.7.1',
+            'User-Agent' => 'ClaudePhp/0.8.0',
             'anthropic-version' => '2023-06-01',
         ]);
     }

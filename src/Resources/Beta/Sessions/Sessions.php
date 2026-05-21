@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ClaudePhp\Resources\Beta\Sessions;
 
+use ClaudePhp\Resources\Beta\Sessions\Threads\Threads;
 use ClaudePhp\Resources\Resource;
 use ClaudePhp\Utils\Path;
 
@@ -58,5 +59,10 @@ class Sessions extends Resource
     public function resources(): Resources
     {
         return new Resources($this->client);
+    }
+
+    public function threads(): Threads
+    {
+        return new Threads($this->client);
     }
 }

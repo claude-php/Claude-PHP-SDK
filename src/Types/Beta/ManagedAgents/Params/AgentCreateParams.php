@@ -21,6 +21,7 @@ class AgentCreateParams
      * @param string|null $system System prompt (up to 100,000 characters)
      * @param list<array<string, mixed>>|null $tools Tool configurations (max 128 total)
      * @param list<string>|null $betas Beta header values
+     * @param array<string, mixed>|null $multiagent Coordinator topology (type='coordinator', agents=[...])
      */
     public function __construct(
         public readonly string|array $model,
@@ -28,6 +29,7 @@ class AgentCreateParams
         public readonly ?string $description = null,
         public readonly ?array $mcp_servers = null,
         public readonly ?array $metadata = null,
+        public readonly ?array $multiagent = null,
         public readonly ?array $skills = null,
         public readonly ?string $system = null,
         public readonly ?array $tools = null,
@@ -44,6 +46,7 @@ class AgentCreateParams
             'description' => $this->description,
             'mcp_servers' => $this->mcp_servers,
             'metadata' => $this->metadata,
+            'multiagent' => $this->multiagent,
             'skills' => $this->skills,
             'system' => $this->system,
             'tools' => $this->tools,

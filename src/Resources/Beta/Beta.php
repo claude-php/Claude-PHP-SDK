@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ClaudePhp\Resources\Beta;
 
 use ClaudePhp\Resources\Beta\Agents\Agents;
+use ClaudePhp\Resources\Beta\MemoryStores\MemoryStores;
 use ClaudePhp\Resources\Beta\Sessions\Sessions;
 use ClaudePhp\Resources\Beta\Skills\Skills;
 use ClaudePhp\Resources\Beta\Vaults\Vaults;
@@ -61,5 +62,15 @@ class Beta extends Resource
     public function userProfiles(): UserProfiles
     {
         return new UserProfiles($this->client);
+    }
+
+    public function memoryStores(): MemoryStores
+    {
+        return new MemoryStores($this->client);
+    }
+
+    public function webhooks(): Webhooks
+    {
+        return new Webhooks($this->client);
     }
 }

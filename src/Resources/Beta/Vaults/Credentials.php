@@ -64,4 +64,19 @@ class Credentials extends Resource
 
         return $this->_post($path, [], self::BETA_HEADER);
     }
+
+    /**
+     * Live-probe a credential against its configured MCP server to validate it.
+     *
+     * Mirrors Python credentials.mcp_oauth_validate().
+     */
+    public function mcpOAuthValidate(string $vaultId, string $credentialId): array
+    {
+        $path = Path::pathTemplate(
+            '/vaults/{vault_id}/credentials/{credential_id}/mcp_oauth_validate?beta=true',
+            ['vault_id' => $vaultId, 'credential_id' => $credentialId],
+        );
+
+        return $this->_post($path, [], self::BETA_HEADER);
+    }
 }

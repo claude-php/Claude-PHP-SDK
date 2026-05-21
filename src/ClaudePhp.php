@@ -39,12 +39,13 @@ class ClaudePhp
     public const DEFAULT_TIMEOUT = 30.0;
     public const DEFAULT_MAX_RETRIES = 2;
     public const DEFAULT_API_VERSION = '2023-06-01';
-    public const SDK_VERSION = '0.7.2';
+    public const SDK_VERSION = '0.8.0';
 
     private string $apiKey;
     private string $baseUrl;
     private float $timeout;
     private int $maxRetries;
+    private ?string $webhookKey;
 
     /**
      * @var array<string, string>
@@ -87,6 +88,7 @@ class ClaudePhp
      * @param null|ClientInterface $httpClient PSR-18 HTTP client (optional)
      * @param null|RequestFactoryInterface $requestFactory PSR-17 request factory
      * @param null|StreamFactoryInterface $streamFactory PSR-17 stream factory
+     * @param null|string $webhookKey Webhook signing key for verifying webhook payloads
      */
     public function __construct(
         ?string $apiKey = null,
@@ -97,8 +99,10 @@ class ClaudePhp
         ?ClientInterface $httpClient = null,
         ?RequestFactoryInterface $requestFactory = null,
         ?StreamFactoryInterface $streamFactory = null,
+        ?string $webhookKey = null,
     ) {
         $this->apiKey = $apiKey ?? $_ENV['ANTHROPIC_API_KEY'] ?? '';
+        $this->webhookKey = $webhookKey ?? $_ENV['ANTHROPIC_WEBHOOK_KEY'] ?? null;
         $this->baseUrl = $baseUrl;
         $this->timeout = $timeout;
         $this->maxRetries = $maxRetries;
@@ -130,6 +134,14 @@ class ClaudePhp
     public function getApiKey(): string
     {
         return $this->apiKey;
+    }
+
+    /**
+     * Get the webhook signing key (null if not configured).
+     */
+    public function getWebhookKey(): ?string
+    {
+        return $this->webhookKey;
     }
 
     /**

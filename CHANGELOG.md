@@ -7,6 +7,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-05-21
+
+### Added (Python SDK v0.97.0–v0.102.0 parity)
+
+- **`Beta\MemoryStores`**: New resource hierarchy for CMA Memory public beta. Includes
+  `MemoryStores` (CRUD + archive), `Memories` (create/retrieve/update/list/delete), and
+  `MemoryVersions` (retrieve/list/redact) sub-resources. Accessible via
+  `$client->beta()->memoryStores()`. Mirrors Python `anthropic.resources.beta.memory_stores`
+  (Python SDK v0.97.0).
+
+- **`Beta\Webhooks`**: New resource with `unwrap(string $payload, array $headers, ?string $key = null): array`
+  method for verifying and decoding webhook payloads using the standardwebhooks HMAC-SHA256
+  signature scheme. Accessible via `$client->beta()->webhooks()`. Mirrors Python
+  `anthropic.resources.beta.webhooks` (Python SDK v0.100.0).
+
+- **`Beta\Sessions\Threads`**: New sub-resource for session thread management. Includes
+  `Threads` (retrieve/list/archive) and `ThreadEvents` (list/stream) resources. Accessible
+  via `$client->beta()->sessions()->threads()`. Mirrors Python
+  `anthropic.resources.beta.sessions.threads` (Python SDK v0.98.0/v0.100.0).
+
+- **`Credentials::mcpOAuthValidate()`**: New method on `Beta\Vaults\Credentials` for
+  performing a live MCP OAuth credential probe. Mirrors Python
+  `credentials.mcp_oauth_validate()` (Python SDK v0.100.0).
+
+- **`webhookKey` on `ClaudePhp` client**: New constructor parameter and `getWebhookKey()`
+  getter. Falls back to `ANTHROPIC_WEBHOOK_KEY` environment variable. Used by
+  `Webhooks::unwrap()` when no explicit key is provided.
+
+- **Memory Store types**: `BetaManagedAgentsMemoryStore`, `BetaManagedAgentsDeletedMemoryStore`,
+  `BetaManagedAgentsMemoryStoreResourceParam`, `BetaManagedAgentsMemory`,
+  `BetaManagedAgentsDeletedMemory`, `BetaManagedAgentsMemoryPrefix`,
+  `BetaManagedAgentsMemoryVersion`, `BetaManagedAgentsPreconditionParam`,
+  `BetaManagedAgentsAPIActor`, `BetaManagedAgentsSessionActor`, `BetaManagedAgentsUserActor`,
+  `BetaManagedAgentsMemoryVersionOperation`, `BetaManagedAgentsMemoryView`.
+
+- **Cache diagnostics types**: `BetaDiagnosticsParam` (request), `BetaDiagnostics` (response),
+  and 6 `BetaCacheMiss*` variant types (`ModelChanged`, `SystemChanged`, `ToolsChanged`,
+  `MessagesChanged`, `PreviousMessageNotFound`, `Unavailable`). `BetaMessage` now includes
+  an optional `diagnostics` field. Requires `cache-diagnosis-2026-04-07` beta header
+  (Python SDK v0.102.0).
+
+- **Multiagent topology types**: `AgentReference`, `Multiagent`, `OutcomeEvaluationResource`,
+  `MultiagentParams`, `MultiagentSelfParams`. `Session` and `Agent` types now include
+  `multiagent`, `outcome_evaluations`, and `vault_ids` fields. `AgentCreateParams` and
+  `AgentUpdateParams` accept `multiagent`. Mirrors Python SDK v0.100.0.
+
+- **Search result block types**: `BetaManagedAgentsSearchResultBlock`,
+  `BetaManagedAgentsSearchResultContent`, `BetaManagedAgentsSearchResultCitations` and
+  their `*Param` request counterparts. Mirrors Python SDK v0.102.0.
+
+- **Session thread types**: `BetaManagedAgentsSessionThread`, `BetaManagedAgentsSessionThreadAgent`,
+  `BetaManagedAgentsSessionThreadStats`, `BetaManagedAgentsSessionThreadUsage`,
+  `BetaManagedAgentsSessionThreadStatus`.
+
+- **Credential validation types**: `BetaManagedAgentsCredentialValidation`,
+  `BetaManagedAgentsCredentialValidationStatus`, `BetaManagedAgentsMCPProbe`,
+  `BetaManagedAgentsRefreshObject`, `BetaManagedAgentsRefreshHttpResponse`.
+
+- **Webhook event types**: `UnwrapWebhookEvent` envelope plus 22 event data types covering
+  session events (created/pending/running/idled/requires_action/archived/deleted),
+  session status events (rescheduled/run_started/idled/terminated), session thread events
+  (created/idled/terminated), outcome evaluation (ended), vault events
+  (created/archived/deleted), and vault credential events
+  (created/deleted/archived/refresh_failed).
+
+- **Memory Store param types**: `MemoryStoreCreateParams`, `MemoryStoreUpdateParams`,
+  `MemoryStoreListParams`, `MemoryCreateParams`, `MemoryUpdateParams`, `MemoryRetrieveParams`,
+  `MemoryListParams`, `MemoryDeleteParams`, `MemoryVersionRetrieveParams`,
+  `MemoryVersionListParams`, `ThreadListParams`.
+
+- **SDK version bumped** from `0.7.2` to `0.8.0`.
+
 ## [0.7.1] - 2026-04-21
 
 ### Fixed (Python SDK parity closeout)
