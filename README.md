@@ -14,27 +14,42 @@ composer require claude-php/claude-php-sdk
 
 ## Quick start
 
+Set `ANTHROPIC_API_KEY` in your shell. For macOS or Linux, run `export ANTHROPIC_API_KEY='your-key-here'`. For PowerShell, run `$env:ANTHROPIC_API_KEY='your-key-here'`.
+
+Save the example as `quickstart.php` in your Composer project and run `php quickstart.php`.
+
 ```php
 <?php
-require 'vendor/autoload.php';
 
 use ClaudePhp\ClaudePhp;
-use ClaudePhp\Types\ModelParam;
 
-$client = new ClaudePhp(apiKey: $_ENV['ANTHROPIC_API_KEY']);
+require __DIR__ . '/vendor/autoload.php';
+
+$apiKey = getenv('ANTHROPIC_API_KEY');
+if ($apiKey === false || $apiKey === '') {
+    fwrite(STDERR, "Set ANTHROPIC_API_KEY before running this script.\n");
+    exit(1);
+}
+
+$client = new ClaudePhp(apiKey: $apiKey);
 
 $message = $client->messages()->create([
-    'model'      => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'max_tokens' => 1024,
-    'messages'   => [
+    'model' => 'claude-sonnet-5-5',
+    'max_tokens' => 4096,
+    'output_config' => ['effort' => 'low'],
+    'messages' => [
         ['role' => 'user', 'content' => 'Explain quantum entanglement in one paragraph.'],
     ],
 ]);
 
-echo $message->content[0]['text'];
+foreach ($message->content as $block) {
+    if ($block['type'] === 'text') {
+        echo $block['text'];
+    }
+}
 ```
 
-The SDK reads `ANTHROPIC_API_KEY` from the environment automatically if you don't pass `apiKey` explicitly.
+Sonnet 5.5 can return thinking blocks before text. Read blocks by type and omit `temperature`, `top_p`, and `top_k` from requests to this model. See [Anthropic’s Sonnet 5.5 migration guide](https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide).
 
 ---
 
@@ -44,14 +59,14 @@ The SDK reads `ANTHROPIC_API_KEY` from the environment automatically if you don'
 
 ```php
 $stream = $client->messages()->stream([
-    'model'      => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'max_tokens' => 1024,
+    'model'      => 'claude-sonnet-5-5',
+    'max_tokens' => 4096,
     'messages'   => [['role' => 'user', 'content' => 'Write a haiku about PHP.']],
 ]);
 
 foreach ($stream as $event) {
-    if ($event['type'] === 'content_block_delta') {
-        echo $event['delta']['text'] ?? '';
+    if ($event['type'] === 'content_block_delta' && $event['delta']['type'] === 'text_delta') {
+        echo $event['delta']['text'];
     }
 }
 ```
@@ -85,8 +100,9 @@ $messages = [
 ];
 
 $response = $client->messages()->create([
-    'model'    => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'messages' => $messages,
+    'model'      => 'claude-sonnet-5-5',
+    'max_tokens' => 4096,
+    'messages'   => $messages,
 ]);
 ```
 
@@ -98,8 +114,8 @@ Define tools with a name, description, and JSON Schema input definition. Claude 
 
 ```php
 $response = $client->messages()->create([
-    'model'      => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'max_tokens' => 1024,
+    'model'      => 'claude-sonnet-5-5',
+    'max_tokens' => 4096,
     'tools'      => [
         [
             'name'         => 'get_weather',
@@ -131,32 +147,37 @@ $weather = beta_tool(
     ],
 );
 
-$result = $client->beta()->messages()->toolRunner([
-    'model'    => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'messages' => [['role' => 'user', 'content' => 'Weather in Tokyo?']],
-], [$weather]);
+$runner = $client->beta()->messages()->toolRunner([
+    'model'      => 'claude-sonnet-5-5',
+    'max_tokens' => 4096,
+    'messages'   => [['role' => 'user', 'content' => 'Weather in Tokyo?']],
+    'tools'      => [$weather],
+]);
+
+foreach ($runner as $message) {
+    foreach ($message->content as $block) {
+        if ($block['type'] === 'text') {
+            echo $block['text'];
+        }
+    }
+}
 ```
 
 See [examples/tool_use_overview.php](examples/tool_use_overview.php) for the full workflow.
+
+See [examples/memory_tool.php](examples/memory_tool.php) for the client-side memory tool, which stores and retrieves files across conversations.
 
 ---
 
 ## Extended thinking
 
-Claude can reason step-by-step before answering. Three modes are available:
-
-| Mode       | Behaviour                           | When to use                         |
-| ---------- | ----------------------------------- | ----------------------------------- |
-| `disabled` | No internal reasoning               | Fast responses, simple prompts      |
-| `enabled`  | Always reasons; set `budget_tokens` | Deep analysis, guaranteed reasoning |
-| `adaptive` | Model decides based on the prompt   | Mixed workloads, cost-conscious     |
+Sonnet 5.5 uses adaptive thinking by default. Set `display` to `summarized` to receive thinking summaries, and allow room for both thinking and text in `max_tokens`.
 
 ```php
-// Adaptive — recommended for claude-opus-4-6
 $response = $client->messages()->create([
-    'model'      => ModelParam::MODEL_CLAUDE_OPUS_4_6,
+    'model'      => 'claude-sonnet-5-5',
     'max_tokens' => 8192,
-    'thinking'   => ['type' => 'adaptive'],
+    'thinking'   => ['type' => 'adaptive', 'display' => 'summarized'],
     'messages'   => [['role' => 'user', 'content' => 'Design a fault-tolerant distributed cache.']],
 ]);
 
@@ -179,8 +200,9 @@ Pass images as base64 or by URL. Pass PDFs or files via the Files API.
 
 ```php
 $response = $client->messages()->create([
-    'model'    => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'messages' => [
+    'model'      => 'claude-sonnet-5-5',
+    'max_tokens' => 4096,
+    'messages'   => [
         [
             'role'    => 'user',
             'content' => [
@@ -206,20 +228,26 @@ Process large numbers of requests at 50% of the standard cost, asynchronously.
 ```php
 $batch = $client->messages()->batches()->create([
     'requests' => [
-        ['custom_id' => 'req-1', 'params' => ['model' => ModelParam::MODEL_CLAUDE_SONNET_4_5, 'max_tokens' => 256, 'messages' => [...]]],
-        ['custom_id' => 'req-2', 'params' => ['model' => ModelParam::MODEL_CLAUDE_SONNET_4_5, 'max_tokens' => 256, 'messages' => [...]]],
+        ['custom_id' => 'req-1', 'params' => ['model' => 'claude-sonnet-5-5', 'max_tokens' => 4096, 'messages' => [...]]],
+        ['custom_id' => 'req-2', 'params' => ['model' => 'claude-sonnet-5-5', 'max_tokens' => 4096, 'messages' => [...]]],
     ],
 ]);
 
 // Poll until done
-while ($batch->processing_status !== 'ended') {
+while ($batch['processing_status'] !== 'ended') {
     sleep(5);
-    $batch = $client->messages()->batches()->retrieve($batch->id);
+    $batch = $client->messages()->batches()->retrieve($batch['id']);
 }
 
 // Iterate JSONL results
-foreach ($client->messages()->batches()->results($batch->id) as $result) {
-    echo $result['custom_id'] . ': ' . $result['result']['message']['content'][0]['text'] . "\n";
+foreach ($client->messages()->batches()->results($batch['id']) as $result) {
+    if ($result['result']['type'] === 'succeeded') {
+        foreach ($result['result']['message']['content'] as $block) {
+            if ($block['type'] === 'text') {
+                echo $result['custom_id'] . ': ' . $block['text'] . "\n";
+            }
+        }
+    }
 }
 ```
 
@@ -229,29 +257,41 @@ See [examples/batch_processing.php](examples/batch_processing.php) for the full 
 
 ## Structured outputs
 
-Get guaranteed JSON that matches a schema, without prompt engineering:
+Request JSON matching a schema with `output_config.format`.
 
 ```php
 $schema = [
-    'type'       => 'object',
-    'required'   => ['name', 'price', 'quantity'],
+    'type' => 'object',
     'properties' => [
         'name'     => ['type' => 'string'],
         'price'    => ['type' => 'number'],
         'quantity' => ['type' => 'integer'],
     ],
+    'required' => ['name', 'price', 'quantity'],
+    'additionalProperties' => false,
 ];
 
-$parsed = $client->beta()->messages()->parse([
-    'model'         => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'max_tokens'    => 256,
-    'messages'      => [['role' => 'user', 'content' => 'I bought 3 coffees at $4.50 each.']],
-    'output_format' => $schema,
+$response = $client->messages()->create([
+    'model'      => 'claude-sonnet-5-5',
+    'max_tokens' => 4096,
+    'messages'   => [['role' => 'user', 'content' => 'I bought 3 coffees at $4.50 each.']],
+    'output_config' => [
+        'format' => ['type' => 'json_schema', 'schema' => $schema],
+    ],
 ]);
-// ['name' => 'coffee', 'price' => 4.5, 'quantity' => 3]
+
+if ($response->stop_reason === 'end_turn') {
+    foreach ($response->content as $block) {
+        if ($block['type'] === 'text') {
+            $parsed = json_decode($block['text'], true, 512, JSON_THROW_ON_ERROR);
+            print_r($parsed);
+            break;
+        }
+    }
+}
 ```
 
-See [examples/structured_outputs.php](examples/structured_outputs.php).
+See [Anthropic’s structured outputs guide](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) for schema support and stop reasons.
 
 ---
 
@@ -265,28 +305,12 @@ Claude writes and runs sandboxed code, returning stdout, stderr, and generated f
 
 ```php
 $response = $client->messages()->create([
-    'model'    => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'max_tokens' => 2048,
-    'tools'    => [['name' => 'code_execution', 'type' => 'code_execution_20250825']],
-    'messages' => [['role' => 'user', 'content' => 'Compute the first 10 Fibonacci numbers.']],
+    'model'      => 'claude-sonnet-5-5',
+    'max_tokens' => 4096,
+    'tools'      => [['name' => 'code_execution', 'type' => 'code_execution_20260521']],
+    'messages'   => [['role' => 'user', 'content' => 'Compute the first 10 Fibonacci numbers.']],
 ]);
 ```
-
-Use `code_execution_20260120` (beta) for REPL-state persistence across multiple tool calls.
-
-### Memory tool
-
-Persistent file-based storage that survives across conversations.
-
-```php
-$response = $client->messages()->create([
-    'model'    => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'tools'    => [['name' => 'memory', 'type' => 'memory_20250818']],
-    'messages' => [['role' => 'user', 'content' => 'Remember: I prefer PHP 8.3 and UTC timezone.']],
-]);
-```
-
-Supports `view`, `create`, `str_replace`, `insert`, `delete`, and `rename` commands.
 
 ### Web fetch
 
@@ -294,39 +318,35 @@ Retrieve live URL content with domain restrictions and token caps.
 
 ```php
 $response = $client->messages()->create([
-    'model'   => ModelParam::MODEL_CLAUDE_SONNET_4_5,
-    'tools'   => [
+    'model'      => 'claude-sonnet-5-5',
+    'max_tokens' => 4096,
+    'tools'      => [
         [
             'name'            => 'web_fetch',
             'type'            => 'web_fetch_20250910',
-            'allowed_domains' => ['docs.anthropic.com'],
+            'allowed_domains' => ['platform.claude.com'],
             'max_uses'        => 3,
         ],
     ],
-    'messages' => [['role' => 'user', 'content' => 'Summarize https://docs.anthropic.com/']],
+    'messages' => [['role' => 'user', 'content' => 'Summarize https://platform.claude.com/docs/en/models/overview']],
 ]);
 ```
 
-See [examples/code_execution.php](examples/code_execution.php) · [examples/memory_tool.php](examples/memory_tool.php) · [examples/web_fetch.php](examples/web_fetch.php).
+See [examples/code_execution.php](examples/code_execution.php) · [examples/web_fetch.php](examples/web_fetch.php).
 
 ---
 
 ## Models
 
-```php
-use ClaudePhp\Types\ModelParam;
-```
+Pass the Claude API model ID as a string. This also works when the installed SDK version predates a model and has no matching `ModelParam` constant.
 
-| Constant                         | Model ID                     | Best for                              |
-| -------------------------------- | ---------------------------- | ------------------------------------- |
-| `MODEL_CLAUDE_OPUS_4_6`          | `claude-opus-4-6`            | Frontier reasoning, adaptive thinking |
-| `MODEL_CLAUDE_SONNET_4_6`        | `claude-sonnet-4-6`          | Balanced capability and speed         |
-| `MODEL_CLAUDE_SONNET_4_5`        | `claude-sonnet-4-5-20250929` | Coding, complex reasoning             |
-| `MODEL_CLAUDE_HAIKU_4_5`         | `claude-haiku-4-5-20251001`  | Speed and cost efficiency             |
-| `MODEL_CLAUDE_3_7_SONNET_LATEST` | `claude-3-7-sonnet-latest`   | Hybrid reasoning                      |
-| `MODEL_CLAUDE_3_5_HAIKU_LATEST`  | `claude-3-5-haiku-latest`    | Ultra-fast responses                  |
+| Claude API model ID | Best for |
+| --- | --- |
+| `claude-sonnet-5-5` | General-purpose work that needs a balance of speed and capability |
+| `claude-haiku-5-5` | High-volume tasks such as classification and routing |
+| `claude-opus-5-5` | Longer, more demanding coding and reasoning tasks |
 
-Use `*_LATEST` aliases for automatic updates, or dated IDs (e.g. `MODEL_CLAUDE_SONNET_4_5`) for pinned deployments. See `src/Types/ModelParam.php` for the full list.
+See [Anthropic’s model overview](https://platform.claude.com/docs/en/models/overview) for current IDs and [model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations) for retirement dates.
 
 ---
 
@@ -334,7 +354,7 @@ Use `*_LATEST` aliases for automatic updates, or dated IDs (e.g. `MODEL_CLAUDE_S
 
 ```php
 $client = new ClaudePhp(
-    apiKey:        $_ENV['ANTHROPIC_API_KEY'], // defaults to ANTHROPIC_API_KEY env var
+    apiKey:        getenv('ANTHROPIC_API_KEY') ?: null,
     baseUrl:       'https://api.anthropic.com/v1',
     timeout:       30.0,    // seconds
     maxRetries:    2,        // auto-retries on 429 / 5xx
